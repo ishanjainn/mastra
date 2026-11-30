@@ -1,0 +1,57 @@
+---
+title: "Dragonfly | Database"
+description: "Run Mastra storage on Dragonfly, a Redis-compatible in-memory data store, using the @mastra/redis package."
+packages:
+  - "@mastra/memory"
+  - "@mastra/redis"
+---
+
+# Dragonfly
+
+[Dragonfly](https://www.dragonflydb.io/) is a Redis-compatible in-memory data store ([source on GitHub](https://github.com/dragonflydb/dragonfly)). Mastra has no separate Dragonfly package. Use [`@mastra/redis`](/integrations/databases/redis) and point it at a Dragonfly server.
+
+## Installation
+
+```bash npm2yarn
+npm install @mastra/redis
+```
+
+Run Dragonfly with Docker:
+
+```bash
+docker run -d --name dragonfly -p 6379:6379 --ulimit memlock=-1 docker.dragonflydb.io/dragonflydb/dragonfly
+```
+
+See the [Dragonfly documentation](https://www.dragonflydb.io/docs) for other ways to run it.
+
+## Usage
+
+```typescript title="src/mastra/index.ts"
+import { Mastra } from '@mastra/core'
+import { RedisStore } from '@mastra/redis'
+
+export const mastra = new Mastra({
+  storage: new RedisStore({
+    id: 'dragonfly-storage',
+    connectionString: 'redis://localhost:6379',
+  }),
+})
+```
+
+`RedisStore` takes the same options for Dragonfly as for Redis. See the [Redis page](/integrations/databases/redis#parameters) for the full list, including a pre-configured client.
+
+:::warning
+Start Dragonfly without `--cache_mode=true`. Cache mode evicts keys when memory runs low, and Mastra would lose threads, messages and workflow state along with them.
+:::
+
+## Tested configuration
+
+Checked with `@mastra/redis` 1.4.15, `@mastra/core` 1.86.0 and Dragonfly v2.1, with the same checks run against Redis 8 as a control. All 25 checks passed on both:
+
+- Memory: save, get and update threads, save and update messages, list messages with ordering and pagination, list by ID, list threads by resource, resources, clone thread, delete messages and threads.
+- Workflows: persist and load snapshots, update results and state, get and list runs, delete a run, and run ownership (claim, renew, release, a rival claim rejected, a stale fenced write rejected, and 20 concurrent claims with one winner). Ownership uses Lua scripts, which Dragonfly ran without changes.
+- Scores: save and get a score, list by scorer.
+
+The checks ran on a single standalone server without authentication or TLS. The Redis cache and pub/sub classes in `@mastra/redis`, Dragonfly clusters and replication were not tested.
+
+For more on Dragonfly, see the [website](https://www.dragonflydb.io/) and the [GitHub repository](https://github.com/dragonflydb/dragonfly).

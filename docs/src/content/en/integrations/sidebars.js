@@ -535,6 +535,11 @@ const sidebars = {
         },
         {
           type: 'doc',
+          id: 'databases/dragonfly',
+          label: 'Dragonfly',
+        },
+        {
+          type: 'doc',
           id: 'databases/duckdb',
           label: 'DuckDB',
           customProps: { icon: 'https://cdn.simpleicons.org/duckdb?viewbox=auto&size=28' },
