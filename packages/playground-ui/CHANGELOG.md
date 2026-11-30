@@ -1,5 +1,79 @@
 # @mastra/playground-ui
 
+## 72.0.0-alpha.14
+
+### Minor Changes
+
+- **Breaking:** `TracesExplorer.Panel` takes the open trace's span view as a required `spans` prop, so each host says what the main column draws. Pass the new `TracesExplorer.Spans` for the standard tree and timeline (highlighted spans, time to first chunk and token, signal labels), or your own view, for example one that loads a large trace's spans page by page. ([#31915](https://github.com/mastra-ai/mastra/pull/31915))
+
+  ```tsx
+  // Before
+  <TracesExplorer.Panel trace={trace} />
+
+  // After
+  <TracesExplorer.Panel trace={trace} spans={<TracesExplorer.Spans traceSpans={trace?.fullTrace?.spans} />} />
+  ```
+
+  `TraceSpanPanelView` takes the spans as a required `spansSlot` and no longer accepts `featuredSpanIds` or `rootStreamingTimings`. Pass them to a `TracePanel.Spans` in that slot, where the timings prop is named `streamingTimings`, and pass the full trace's spans as `traceSpans` so signal labels still show. `TraceSpanPanel` is unchanged.
+
+  ```tsx
+  // Before
+  <TraceSpanPanelView {...props} fullTrace={fullTrace} featuredSpanIds={featuredSpanIds} rootStreamingTimings={timings} />
+
+  // After
+  <TraceSpanPanelView
+    {...props}
+    fullTrace={fullTrace}
+    spansSlot={
+      <TracePanel.Spans featuredSpanIds={featuredSpanIds} streamingTimings={timings} traceSpans={fullTrace?.spans} />
+    }
+  />
+  ```
+
+- `TracePanel` no longer drops the open span on its own. When you pass `selectedSpanId`, the panel follows it and reports clicks through `onSpanSelect`, even when `spans` does not hold that span: a link to a span that is not loaded yet (for example one on a later page) stays open, and the span detail shows "Span not found." when the span does not exist. It no longer calls `onSpanSelect(undefined)` to clear a span it cannot find. Without `selectedSpanId`, the panel keeps its own selection as before. ([#31915](https://github.com/mastra-ai/mastra/pull/31915))
+
+  ```tsx
+  const [spanId, setSpanId] = useState<string | null>(null);
+
+  <TracePanel
+    traceId={traceId}
+    spans={spans}
+    selectedSpanId={spanId}
+    onSpanSelect={id => setSpanId(id ?? null)}
+    onClose={close}
+  >
+    …
+  </TracePanel>;
+  ```
+
+  `TracePanel.Main` now only lays out its toolbar, notices and spans. `TracePanel.Spans` shows "No spans found for this trace." itself, so a span view of your own in the `spans` slot always mounts and draws its own loading and empty states. The span search stays above an empty trace.
+
+- Polished the parts behind new agent onboarding: ([#31860](https://github.com/mastra-ai/mastra/pull/31860))
+
+  - `StepDeck` step titles use the `heading` text role, so a card's title is no longer smaller than the sections inside it.
+  - `AgentAvatarUpload` only offers formats browsers can shrink (PNG, JPEG, WebP, GIF, AVIF and BMP), instead of failing after someone picks a HEIC.
+  - `AgentCMSBlocks` takes `canSaveAsPromptBlock={false}` to leave Save as prompt block off each block, for places like a first draft where a shared block would be premature.
+  - `StepDeck.Step` takes a `description`, shown right under the step's title as part of the card's header.
+  - `Steps.Step` takes `current`: its marker fills in and it sets `aria-current="step"`, so a step list shows where the person is.
+  - `ModelPicker` takes `appearance="field"` for forms: a full-width select trigger that opens the same model list as the composer.
+  - `AgentCMSBlocks` leaves a narrower gutter for its drag handles.
+  - The managed agents cards (`StepDeck`, `DetailsCard`, the threads card) use the shared raised surface instead of their own rim, and the side drawers use the Drawer's own width.
+
+  ```tsx
+  <Steps.Step title="Tools" description="Optional" current />
+  <StepDeck.Step title="Tools" description="What the agent can use.">…</StepDeck.Step>
+  <ModelPicker appearance="field" aria-label="Model" providers={providers} value={model} onValueChange={setModel} />
+  <AgentCMSBlocks items={blocks} onChange={setBlocks} canSaveAsPromptBlock={false} />
+  ```
+
+### Patch Changes
+
+- Updated dependencies [[`144991c`](https://github.com/mastra-ai/mastra/commit/144991c6ddf6789723787e638e12151ee26ede60), [`cff31fd`](https://github.com/mastra-ai/mastra/commit/cff31fd0a5e5075310629facdabcd3e25f69a707), [`f7bac35`](https://github.com/mastra-ai/mastra/commit/f7bac35ff57636ded41b43f7c73518f0c2672a82), [`b39268a`](https://github.com/mastra-ai/mastra/commit/b39268a638ed767afb1acd914b06beffb9debbaf), [`2c554a7`](https://github.com/mastra-ai/mastra/commit/2c554a705f5f6a08ee53baae6d580b72e130a5ae), [`c48d6c1`](https://github.com/mastra-ai/mastra/commit/c48d6c11aaf39db49716e95b3daa237e1af0a5d9), [`cff31fd`](https://github.com/mastra-ai/mastra/commit/cff31fd0a5e5075310629facdabcd3e25f69a707), [`cff31fd`](https://github.com/mastra-ai/mastra/commit/cff31fd0a5e5075310629facdabcd3e25f69a707), [`b39268a`](https://github.com/mastra-ai/mastra/commit/b39268a638ed767afb1acd914b06beffb9debbaf), [`c48d6c1`](https://github.com/mastra-ai/mastra/commit/c48d6c11aaf39db49716e95b3daa237e1af0a5d9), [`b39268a`](https://github.com/mastra-ai/mastra/commit/b39268a638ed767afb1acd914b06beffb9debbaf), [`b9ffc8f`](https://github.com/mastra-ai/mastra/commit/b9ffc8fc080a0295efa5c0f0769f7046c61a3a4c), [`74968b7`](https://github.com/mastra-ai/mastra/commit/74968b7bd46eddfc04288f64bb93de4bc57617a6), [`b39268a`](https://github.com/mastra-ai/mastra/commit/b39268a638ed767afb1acd914b06beffb9debbaf), [`d060e09`](https://github.com/mastra-ai/mastra/commit/d060e09cb1f457f4528dab752d6725adcf1a2c9a)]:
+  - @mastra/core@1.87.0-alpha.13
+  - @mastra/react@1.17.0-alpha.13
+  - @mastra/client-js@1.63.0-alpha.13
+  - @mastra/ai-sdk@1.12.2-alpha.1
+
 ## 72.0.0-alpha.13
 
 ### Minor Changes
